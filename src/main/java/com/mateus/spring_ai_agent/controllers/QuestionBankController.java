@@ -29,12 +29,12 @@ public class QuestionBankController {
 
     @Operation(summary = "Search questions by meaning")
     @GetMapping("/search")
-    public List<SearchResult> search(@RequestParam String param,
+    public List<SearchResult> search(@RequestParam String query,
                                      @RequestParam (defaultValue = "3") int topK
     ) {
         List<Document> documents = vectorStore.similaritySearch(
             SearchRequest.builder()
-                .query(param)
+                .query(query)
                 .topK(topK)
                 .build()   
         );

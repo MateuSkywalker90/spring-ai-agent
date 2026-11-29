@@ -12,9 +12,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Component;
 
 import tools.jackson.databind.ObjectMapper;
 
+@Component 
 public class QuestionBankLoader implements ApplicationRunner {
 
     private final VectorStore vectorStore;
@@ -24,7 +26,7 @@ public class QuestionBankLoader implements ApplicationRunner {
     public QuestionBankLoader(
             VectorStore vectorStore,
             ObjectMapper objectMapper,
-            @Value("classpath:question_bank.json") Resource questionBank) {
+            @Value("classpath:question-bank.json") Resource questionBank) {
         this.vectorStore = vectorStore;
         this.objectMapper = objectMapper;
         this.questionBank = questionBank;
