@@ -1,0 +1,62 @@
+[
+  {
+    "topic": "OOP",
+    "level": "junior",
+    "question": "What is the difference between an abstract class and an interface in Java?",
+    "answer": "An abstract class can have state (fields), constructors and both abstract and concrete methods; a class can extend only one. An interface defines a contract; since Java 8 it can have default and static methods, but no instance state; a class can implement many interfaces. Use an interface for a capability (Comparable), an abstract class for shared base code."
+  },
+  {
+    "topic": "OOP",
+    "level": "junior",
+    "question": "Why must you override hashCode when you override equals?",
+    "answer": "The contract says equal objects must have the same hashCode. Hash-based collections like HashMap and HashSet first use hashCode to find the bucket, then equals. If you override only equals, two equal objects can land in different buckets, so lookups and duplicate checks fail."
+  },
+  {
+    "topic": "Collections",
+    "level": "junior",
+    "question": "What is the difference between ArrayList and LinkedList?",
+    "answer": "ArrayList is backed by an array: get by index is O(1), adding at the end is amortized O(1), inserting or removing in the middle is O(n). LinkedList is a doubly linked list: get by index is O(n), but inserting or removing at the ends is O(1). In practice ArrayList is almost always faster because of memory locality."
+  },
+  {
+    "topic": "Collections",
+    "level": "mid",
+    "question": "How does HashMap work internally?",
+    "answer": "HashMap stores entries in an array of buckets. It computes the key's hashCode, spreads it, and uses it to pick a bucket. Collisions are stored in a linked list, which turns into a balanced tree when a bucket has more than 8 entries (Java 8+). When size exceeds capacity times the load factor (0.75), the array doubles and entries are rehashed. Lookups are O(1) on average."
+  },
+  {
+    "topic": "Concurrency",
+    "level": "mid",
+    "question": "Why use ConcurrentHashMap instead of a HashMap with synchronized?",
+    "answer": "A synchronized HashMap locks the whole map for every operation, so threads wait for each other. ConcurrentHashMap allows concurrent reads without locking and locks only a single bucket on writes (CAS plus fine-grained locks in Java 8+). It also offers atomic operations like computeIfAbsent and merge, making it thread-safe and much faster under contention."
+  },
+  {
+    "topic": "Concurrency",
+    "level": "senior",
+    "question": "What are virtual threads in Java 21 and when should you use them?",
+    "answer": "Virtual threads are lightweight threads managed by the JVM, not by the operating system. Millions can exist because they are mounted on a few carrier threads and unmounted when they block on I/O. They are ideal for I/O-bound work like web requests and database calls, using simple blocking code. They do not make CPU-bound work faster, and you should avoid pinning them with long synchronized blocks around I/O."
+  },
+  {
+    "topic": "Streams",
+    "level": "junior",
+    "question": "What is the difference between map and flatMap in Java Streams?",
+    "answer": "map transforms each element into exactly one new element (Stream<T> to Stream<R>). flatMap transforms each element into a stream and flattens all those streams into one; for example, turning a List<List<String>> into a Stream<String>. Use flatMap when each element produces zero, one or many results."
+  },
+  {
+    "topic": "Exceptions",
+    "level": "junior",
+    "question": "What is the difference between checked and unchecked exceptions?",
+    "answer": "Checked exceptions (subclasses of Exception but not RuntimeException, like IOException) must be caught or declared with throws; the compiler enforces it. Unchecked exceptions (RuntimeException and its subclasses, like NullPointerException) do not need to be declared. Checked exceptions are for recoverable conditions; unchecked are usually programming errors."
+  },
+  {
+    "topic": "Spring",
+    "level": "mid",
+    "question": "What is dependency injection and why is constructor injection preferred in Spring?",
+    "answer": "Dependency injection means an object receives its dependencies from the outside (the Spring container) instead of creating them. Constructor injection is preferred because fields can be final (immutable), dependencies are explicit and required, the object is never half-initialized, and it is easy to unit test by passing mocks to the constructor without Spring."
+  },
+  {
+    "topic": "JPA",
+    "level": "mid",
+    "question": "What is the N+1 select problem in JPA and how do you fix it?",
+    "answer": "It happens when you load N parent entities with one query, then a lazy association triggers one extra query per parent, giving N+1 queries. Fix it by fetching what you need in one query: a JOIN FETCH in JPQL, an @EntityGraph on the repository method, or batch fetching (hibernate.default_batch_fetch_size). Returning DTO projections also avoids it."
+  }
+]
