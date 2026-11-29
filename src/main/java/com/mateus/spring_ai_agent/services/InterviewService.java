@@ -85,6 +85,8 @@ public class InterviewService {
                 evaluation.score(),
                 evaluation.feedback(),
                 evaluation.idealAnswer()));
+                interview.moveToNextQuestion(evaluation.nextQuestion());
+                interviewRepository.save(interview);
 
         return evaluation;
     }
