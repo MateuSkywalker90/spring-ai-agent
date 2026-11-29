@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mateus.spring_ai_agent.dto.AnswerRequest;
 import com.mateus.spring_ai_agent.dto.Evaluation;
 import com.mateus.spring_ai_agent.dto.FinalReport;
+import com.mateus.spring_ai_agent.dto.InterviewDetails;
 import com.mateus.spring_ai_agent.dto.StartInterviewRequest;
 import com.mateus.spring_ai_agent.dto.StartInterviewResponse;
 import com.mateus.spring_ai_agent.services.InterviewService;
@@ -46,5 +47,11 @@ public class InterviewController {
         @GetMapping("/{interviewId}/report")
         public FinalReport report(@PathVariable String interviewId) {
                 return interviewService.report(interviewId);
+        }
+
+        @Operation(summary = "Get interview details", description = "Returns the interview with all answers, scores and the average score.")
+        @GetMapping("/{interviewId}")
+        public InterviewDetails details(@PathVariable String interviewId) {
+                return interviewService.details(interviewId);
         }
 }

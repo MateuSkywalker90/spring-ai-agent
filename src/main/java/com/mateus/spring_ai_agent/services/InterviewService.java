@@ -1,5 +1,6 @@
 package com.mateus.spring_ai_agent.services;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.ai.chat.client.AdvisorParams;
@@ -10,22 +11,31 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.mateus.spring_ai_agent.dto.AnswerHistory;
 import com.mateus.spring_ai_agent.dto.Evaluation;
 import com.mateus.spring_ai_agent.dto.FinalReport;
+import com.mateus.spring_ai_agent.dto.InterviewDetails;
 import com.mateus.spring_ai_agent.dto.Question;
 import com.mateus.spring_ai_agent.dto.StartInterviewRequest;
 import com.mateus.spring_ai_agent.dto.StartInterviewResponse;
 import com.mateus.spring_ai_agent.entities.Interview;
+import com.mateus.spring_ai_agent.entities.InterviewAnswer;
+import com.mateus.spring_ai_agent.repositories.InterviewAnswerRepository;
 import com.mateus.spring_ai_agent.repositories.InterviewRepository;
 
-@Service 
+@Service
 public class InterviewService {
 
     private final ChatClient chatClient;
     private final InterviewRepository interviewRepository;
+    private final InterviewAnswerRepository answerRepository;
 
-    public InterviewService(ChatClient.Builder builder, ChatMemory chatMemory, InterviewRepository interviewRepository) {
+    public InterviewService(ChatClient.Builder builder,
+            ChatMemory chatMemory,
+            InterviewRepository interviewRepository,
+            InterviewAnswerRepository answerRepository) {
         this.interviewRepository = interviewRepository;
+        this.answerRepository = answerRepository;
         this.chatClient = builder
                 .defaultSystem("""
                         You are a professional Java technical interviewer.
@@ -34,24 +44,23 @@ public class InterviewService {
                         - When evaluating an answer, be fair and honest.
                         """)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
-                .build();     
+                .build();
     }
 
     public StartInterviewResponse start(StartInterviewRequest request) {
         String interviewId = UUID.randomUUID().toString();
         String topics = String.join(", ", request.topics());
 
-        interviewRepository.save(new Interview(
-                interviewId,
-                request.level(),
-                topics));
+        Question firstQuestion = ask(interviewId,
+                """
+                            Start a %s level Java interview about these topics: %s.
+                            Ask the first question.
+                        """.formatted(request.level(), topics),
+                Question.class);
 
-        Question firstQuestion = ask(interviewId, 
-            """
-                Start a %s level Java interview about these topics: %s.
-                Ask the first question.
-            """.formatted(request.level(), topics),
-            Question.class);
+        Interview interview = new Interview(interviewId, request.level(), topics);
+        interview.moveToNextQuestion(firstQuestion.question());
+        interviewRepository.save(interview);
 
         return new StartInterviewResponse(interviewId, firstQuestion.question());
     }
@@ -62,37 +71,75 @@ public class InterviewService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Interview is already finished.");
         }
 
-        return ask(interviewId, 
-            """
+        Evaluation evaluation = ask(interviewId, """
                 My answer to your last question: %s
 
                 Evaluate my answer with a score from 0 to 10, feedback,
                 an ideal answer, and then the next question.
-            """.formatted(answer), 
-            Evaluation.class);
+                """.formatted(answer), Evaluation.class);
+
+        answerRepository.save(new InterviewAnswer(
+                interview,
+                interview.getCurrentQuestion(),
+                answer,
+                evaluation.score(),
+                evaluation.feedback(),
+                evaluation.idealAnswer()));
+
+        return evaluation;
     }
 
     public FinalReport report(String interviewId) {
         Interview interview = findInterviewById(interviewId);
 
-        FinalReport report = ask(interviewId, 
-            """
-                The interview is over. Do not ask any more questions.
-                Based on all my answers in this interview, create a final report with:
-                - an overall score from 0 to 10
-                - a short summary of my performance
-                - my strengths
-                - the topics I need to improve
-                - specific study recommendations
-            """, 
-            FinalReport.class);
-       
+        FinalReport report = ask(interviewId,
+                """
+                            The interview is over. Do not ask any more questions.
+                            Based on all my answers in this interview, create a final report with:
+                            - an overall score from 0 to 10
+                            - a short summary of my performance
+                            - my strengths
+                            - the topics I need to improve
+                            - specific study recommendations
+                        """,
+                FinalReport.class);
+
         interview.finish();
         interviewRepository.save(interview);
 
         return report;
     }
 
+    public InterviewDetails details(String interviewId) {
+        Interview interview = findInterviewById(interviewId);
+
+        List<AnswerHistory> answers = answerRepository
+                .findByInterviewIdOrderByIdAsc(interviewId)
+                .stream()
+                .map(a -> new AnswerHistory(
+                        a.getQuestion(),
+                        a.getAnswer(),
+                        a.getScore(),
+                        a.getFeedback(),
+                        a.getIdealAnswer(),
+                        a.getAnsweredAt()))
+                .toList();
+
+        double averageScore = answers.stream()
+                .mapToInt(AnswerHistory::score)
+                .average()
+                .orElse(0);
+
+        return new InterviewDetails(
+                interview.getId(),
+                interview.getLevel(),
+                interview.getTopics(),
+                interview.getStatus(),
+                interview.getCreatedAt(),
+                interview.getCurrentQuestion(),
+                averageScore,
+                answers);
+    }
 
     private <T> T ask(String interviewId, String prompt, Class<T> responseType) {
         return chatClient.prompt()
@@ -105,6 +152,7 @@ public class InterviewService {
 
     private Interview findInterviewById(String interviewId) {
         return interviewRepository.findById(interviewId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Interview not found: " + interviewId));
+                .orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Interview not found: " + interviewId));
     }
 }

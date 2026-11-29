@@ -2,6 +2,7 @@ package com.mateus.spring_ai_agent.entities;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -21,6 +22,9 @@ public class Interview {
     private InterviewStatus status;
 
     private LocalDateTime createdAt;
+
+    @Column(length = 2000)
+    private String currentQuestion;
 
     protected Interview() {
         // Default constructor for JPA
@@ -42,9 +46,14 @@ public class Interview {
         return this.status == InterviewStatus.FINISHED;
     }
 
+    public void moveToNextQuestion(String question) {
+        this.currentQuestion = question;
+    }
+
     public String getId() { return id; }
     public String getLevel() { return level; }
     public String getTopics() { return topics; }
     public InterviewStatus getStatus() { return status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public String getCurrentQuestion() { return currentQuestion; }
 }
