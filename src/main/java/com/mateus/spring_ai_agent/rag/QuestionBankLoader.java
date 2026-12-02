@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 import tools.jackson.databind.ObjectMapper;
 
-@Component 
+@Component
 public class QuestionBankLoader implements ApplicationRunner {
 
     private final VectorStore vectorStore;
@@ -44,7 +44,10 @@ public class QuestionBankLoader implements ApplicationRunner {
                                     Question: %s
                                     Reference answer: %s
                                     """.formatted(q.topic(), q.question(), q.answer()),
-                            Map.of("topic", q.topic(), "level", q.level())))
+                            Map.of("topic", q.topic(),
+                                    "level", q.level(),
+                                    "question", q.question(),
+                                    "answer", q.answer())))
                     .toList();
 
             vectorStore.add(documents);
