@@ -6,6 +6,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +20,8 @@ import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class QuestionBankLoader implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(QuestionBankLoader.class);
 
     private final VectorStore vectorStore;
     private final ObjectMapper objectMapper;
@@ -51,7 +55,7 @@ public class QuestionBankLoader implements ApplicationRunner {
                     .toList();
 
             vectorStore.add(documents);
-            System.out.println(">>> Question bank loaded: " + documents.size() + " questions");
+            log.info("Question bank loaded: {} questions", documents.size());
         }
     }
 
