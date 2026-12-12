@@ -12,12 +12,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.mateus.spring_ai_agent.ai.InterviewAi;
 import com.mateus.spring_ai_agent.dto.Evaluation;
 import com.mateus.spring_ai_agent.entities.Interview;
+import com.mateus.spring_ai_agent.exceptions.InterviewFinishedException;
+import com.mateus.spring_ai_agent.exceptions.InterviewNotFoundException;
 import com.mateus.spring_ai_agent.rag.QuestionBankService;
 import com.mateus.spring_ai_agent.repositories.InterviewAnswerRepository;
 import com.mateus.spring_ai_agent.repositories.InterviewRepository;
@@ -44,11 +44,10 @@ class InterviewServiceTest {
     void answerReturns404WhenInterviewDoesNotExist() {
         when(interviewRepository.findById("nonexistent-id")).thenReturn(Optional.empty());
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () -> {
+        assertThrows(InterviewNotFoundException.class, () -> {
             interviewService.answer("nonexistent-id", "Some answer");
         });
 
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
     }
 
     @Test
@@ -57,11 +56,10 @@ class InterviewServiceTest {
         interview.finish();
         when(interviewRepository.findById("finished-id")).thenReturn(Optional.of(interview));
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () -> {
+        assertThrows(InterviewFinishedException.class, () -> {
             interviewService.answer("finished-id", "Some answer");
         });
 
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
     }
 
     @Test

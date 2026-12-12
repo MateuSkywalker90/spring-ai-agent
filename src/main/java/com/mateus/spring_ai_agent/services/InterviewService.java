@@ -5,9 +5,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.mateus.spring_ai_agent.ai.InterviewAi;
 import com.mateus.spring_ai_agent.dto.AnswerHistory;
@@ -19,6 +17,8 @@ import com.mateus.spring_ai_agent.dto.StartInterviewRequest;
 import com.mateus.spring_ai_agent.dto.StartInterviewResponse;
 import com.mateus.spring_ai_agent.entities.Interview;
 import com.mateus.spring_ai_agent.entities.InterviewAnswer;
+import com.mateus.spring_ai_agent.exceptions.InterviewFinishedException;
+import com.mateus.spring_ai_agent.exceptions.InterviewNotFoundException;
 import com.mateus.spring_ai_agent.rag.QuestionBankService;
 import com.mateus.spring_ai_agent.repositories.InterviewAnswerRepository;
 import com.mateus.spring_ai_agent.repositories.InterviewRepository;
@@ -63,7 +63,7 @@ public class InterviewService {
         public Evaluation answer(String interviewId, String answer) {
                 Interview interview = findInterviewById(interviewId);
                 if (interview.isFinished()) {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Interview is already finished.");
+                        throw new InterviewFinishedException(interviewId);
                 }
 
                 String referenceAnswer = questionBankService
@@ -131,7 +131,6 @@ public class InterviewService {
         private Interview findInterviewById(String interviewId) {
                 return interviewRepository.findById(interviewId)
                                 .orElseThrow(
-                                                () -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                                                "Interview not found: " + interviewId));
+                                                () -> new InterviewNotFoundException(interviewId));
         }
 }
