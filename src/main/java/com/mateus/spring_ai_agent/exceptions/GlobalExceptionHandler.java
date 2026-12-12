@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice 
-public class GlobalExceptionHandle {
+public class GlobalExceptionHandler {
 
     @ExceptionHandler(InterviewNotFoundException.class)
     public ProblemDetail handleNotFound(InterviewNotFoundException ex) {
@@ -17,8 +17,8 @@ public class GlobalExceptionHandle {
     }
     
     @ExceptionHandler(InterviewFinishedException.class)
-    public ProblemDetail handleFinished(InterviewFinishedException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    public ProblemDetail handleFinished(InterviewFinishedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Interview already finished");
         return problem;
     }
